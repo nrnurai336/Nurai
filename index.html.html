@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Виртуальная лаб. работа: Определение Ni(II) методом ЭДТА</title>
+<style>
+  body{font-family: Arial, Helvetica, sans-serif; margin:20px; background:#f6f8fb; color:#111}
+  .container{max-width:1000px;margin:0 auto;background:#fff;padding:20px;border-radius:12px;box-shadow:0 6px 18px rgba(16,40,60,0.08)}
+  h1{font-size:20px;margin:0 0 12px}
+  .lab{display:flex;gap:20px;align-items:flex-start}
+  .scene{flex:1;padding:12px;border-radius:10px;background:linear-gradient(180deg,#fefefe,#fbfdff);border:1px solid #e6eef7}
+  .controls{width:360px;padding:12px;border-radius:10px;background:linear-gradient(180deg,#ffffff,#fbfcff);border:1px solid #e6eef7}
+  .bottle{width:220px;height:260px;border-radius:8px;border:6px solid #cbdff6;background:linear-gradient(180deg,#fff,#eef6ff);position:relative;overflow:hidden;margin:0 auto}
+  .liquid{position:absolute;left:0;right:0;bottom:0;height:60%;background:linear-gradient(180deg,#a3e0ff,#4db3ff);transition:background 400ms, height 300ms}
+  .label{position:absolute;left:8px;top:8px;background:#fff;padding:4px 6px;border-radius:6px;font-weight:600;font-size:13px}
+  .burette{width:60px;height:260px;border-radius:6px;border:4px solid #d6e7ff;background:linear-gradient(180deg,#fff,#f3f8ff);position:relative;margin:0 auto}
+  .burette .valve{position:absolute;left:50%;transform:translateX(-50%);top:40%;width:18px;height:18px;border-radius:50%;background:#333}
+  .readout{margin-top:12px;text-align:center}
+  .buttons{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+  button{padding:8px 10px;border-radius:8px;border:1px solid #d0e4ff;background:#fff;cursor:pointer}
+  .big{font-size:16px;padding:10px 14px}
+  .info{font-size:13px;background:#f7fbff;padding:8px;border-radius:8px;margin-top:10px;border:1px solid #e0efff}
+  label{display:block;margin-top:8px;font-weight:600}
+  input[type="number"]{width:100%;padding:8px;border-radius:8px;border:1px solid #d7e8ff;margin-top:6px}
+  .result{margin-top:14px;padding:12px;border-radius:10px;background:#fffef8;border:1px solid #fff0d6}
+  .small{font-size:13px;color:#444}
+  .toggle{display:flex;gap:8px;align-items:center;margin-top:8px}
+  .chart{height:140px;background:#fff;border-radius:6px;border:1px solid #eee;padding:8px;margin-top:12px}
+  .footer{margin-top:16px;font-size:13px;color:#666}
+  .danger{color:#b00020;font-weight:700}
+  .ok{color:#0a7a3e;font-weight:700}
+  .download{margin-top:10px}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Виртуальная лабораторная работа — Определение Ni(II) методом комплексонометрии (ЭДТА)</h1>
+  <p class="small">Интерактивная модель имитирует титрование и вычисляет концентрацию ионов Ni²⁺. Эта страница — готовый "Interactive Image" для включения в диссертацию (можно открыть в браузере).</p>
+  <div class="lab">
+    <div class="scene">
+      <div style="text-align:center;font-weight:700;margin-bottom:8px">Лабораторная сцена</div>
+      <div style="display:flex;gap:16px;justify-content:center;align-items:flex-end">
+        <div>
+          <div class="bottle" id="flask">
+            <div class="label">Колба: образец Ni²⁺</div>
+            <div class="liquid" id="liquid" style="height:60%;background:linear-gradient(180deg,#ffb6d5,#ff6aa8)"></div>
+          </div>
+          <div class="readout">
+            <div class="small">Объем пробы: <strong id="Vsample">25.00</strong> мл</div>
+            <div class="small">Цвет раствора: <span id="colorName">Розовый (Ni + мурексид)</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="burette" id="burette">
+            <div style="text-align:center;padding-top:6px;font-weight:600">Бюретка</div>
+            <div style="height:180px;display:flex;align-items:flex-end;justify-content:center">
+              <div style="width:18px;height:120px;background:linear-gradient(180deg,#bde0ff,#6aa8ff);border-radius:6px;transition:height 300ms" id="buretteLiquid"></div>
+            </div>
+            <div class="valve"></div>
+          </div>
+          <div class="readout">
+            <div class="small">EDTA в бюретке: <strong id="CEDTA">0.050</strong> М</div>
+            <div class="small">Добавлено EDTA: <strong id="Vadded">0.00</strong> мл</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart" id="chart"><canvas id="titCanvas" width="920" height="140"></canvas></div>
+      <div class="info">
+        <div><b>Описание:</b> моделируется титрование образца объёмом 25.00 мл раствора Ni²⁺ неизвестной концентрации раствором ЭДТА концентрации 0.050 М. Точка эквивалентности для "идеального" образца ≈ 18.50 мл.</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div style="font-weight:700">Управление титрованием</div>
+      <div class="buttons">
+        <button onclick="addVol(0.50)">+0.50 мл</button>
+        <button onclick="addVol(1)">+1.00 мл</button>
+        <button onclick="addVol(5)">+5.00 мл</button>
+        <button onclick="addVol(10)">+10.00 мл</button>
+        <button onclick="resetAll()" style="background:#fff0f0;border-color:#ffd6d6">Сброс</button>
+      </div>
+
+      <label>Параметры эксперимента</label>
+      <div class="small">Концентрация титранта EDTA (М)</div>
+      <input id="inputCEDTA" type="number" value="0.050" step="0.001" onchange="updateCEDTA()" />
+      <div class="small">Объем пробы Ni²⁺ (мл)</div>
+      <input id="inputVsample" type="number" value="25.00" step="0.1" onchange="updateVsample()" />
+
+      <div class="toggle">
+        <input type="checkbox" id="errWash" onchange="toggleErr()" />
+        <label for="errWash" style="margin:0">Симулировать ошибку "не промыл колбу" (требуется больше титранта)</label>
+      </div>
+      <div class="toggle">
+        <input type="checkbox" id="errRead" onchange="toggleErr()" />
+        <label for="errRead" style="margin:0">Симулировать ошибку "показания шкалы смещены" (±0.50 мл)</label>
+      </div>
+
+      <div class="result" id="resultBox">
+        <div><b>Автоматический расчёт</b></div>
+        <div class="small">При достижении точки эквивалентности система рассчитает концентрацию Ni²⁺.</div>
+        <div style="margin-top:8px"><b>Текущий статус:</b> <span id="status">Ожидание титрования</span></div>
+        <div style="margin-top:8px"><b>Результат (если достигнута точка):</b>
+          <div id="calcArea" style="margin-top:6px"></div>
+        </div>
+      </div>
+
+      <div class="download">
+        <button class="big" onclick="generateReport()">Сгенерировать отчёт (TXT)</button>
+        <button class="big" onclick="downloadHTML()">Скачать HTML</button>
+      </div>
+
+      <div class="footer">
+        <div><b>Методические заметки:</b> модель предназначена для демонстрации методики титрования ЭДТА. В диссертации приложи скриншоты и код этого интерактивного файла.</div>
+        <div style="margin-top:6px">Авторская разработка — готова к вставке в главу "Практическая часть".</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Initial parameters
+  let C_EDTA = 0.050; // mol/L
+  let V_sample = 25.00; // ml
+  let V_added = 0.00; // ml
+  let idealVe = 18.50; // ml ideal point for demo
+  let error_wash = false;
+  let error_read = false;
+  let recorded = []; // for titration curve
+  const canvas = document.getElementById('titCanvas');
+  const ctx = canvas.getContext('2d');
+
+  function updateDisplay(){
+    document.getElementById('CEDTA').textContent = C_EDTA.toFixed(3);
+    document.getElementById('Vsample').textContent = V_sample.toFixed(2);
+    document.getElementById('Vadded').textContent = V_added.toFixed(2);
+    // color logic
+    let colorName = document.getElementById('colorName');
+    let liquid = document.getElementById('liquid');
+    // effective Ve accounts for simulated errors:
+    let effVe = idealVe + (error_wash ? 2.0 : 0); // washing error increases needed vol
+    if (error_read) effVe += 0.5; // simulate +0.5 shift if read error checked
+    if (V_added < effVe - 1.2) {
+      colorName.textContent = "Розовый (Ni + мурексид)";
+      liquid.style.background = "linear-gradient(180deg,#ffb6d5,#ff6aa8)";
+    } else if (V_added >= effVe - 1.2 && V_added < effVe) {
+      colorName.textContent = "Бледно-фиолетовый (переход)";
+      liquid.style.background = "linear-gradient(180deg,#ffd6d9,#ffd6d9)";
+    } else {
+      colorName.textContent = "Жёлтый (после эквивалентности)";
+      liquid.style.background = "linear-gradient(180deg,#fff3b0,#ffd966)";
+    }
+    // update status
+    if (V_added >= effVe){
+      document.getElementById('status').innerHTML = '<span class="ok">Точка эквивалентности достигнута</span>';
+      calculateResult(effVe);
+    } else {
+      document.getElementById('status').textContent = 'Титрование продолжается';
+      document.getElementById('calcArea').innerHTML = '';
+    }
+    // update burette liquid height (visual)
+    let pct = Math.min(1, Math.max(0, 1 - V_added/50));
+    document.getElementById('buretteLiquid').style.height = (20 + pct*100) + 'px';
+    drawCurve();
+  }
+
+  function addVol(vol){
+    // add small animation step
+    V_added = +(V_added + vol).toFixed(2);
+    recorded.push({v: V_added, pHproxy: titrationProxy(V_added)});
+    updateDisplay();
+  }
+
+  function titrationProxy(V){ // simple proxy for titration curve (not real pH, just signal)
+    // sigmoid-like curve around idealVe
+    let x = V;
+    let k = 1.2;
+    let effVe = idealVe + (error_wash ? 2.0 : 0) + (error_read ? 0.5 : 0);
+    let val = 1/(1+Math.exp(-(x - effVe)/k));
+    return val; // 0..1
+  }
+
+  function drawCurve(){
+    // clear
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    // axes
+    ctx.strokeStyle = "#cfdfea";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    // x-axis
+    ctx.moveTo(40,120); ctx.lineTo(canvas.width-10,120);
+    // y-axis
+    ctx.moveTo(40,10); ctx.lineTo(40,120);
+    ctx.stroke();
+    // labels
+    ctx.fillStyle="#666"; ctx.font="12px Arial";
+    ctx.fillText("Объем EDTA, мл", canvas.width/2 - 40, 135);
+    ctx.fillText("Сигнал", 6, 20);
+
+    // draw recorded points
+    if (recorded.length<1) return;
+    ctx.beginPath();
+    ctx.strokeStyle="#2a78d6";
+    ctx.lineWidth = 2;
+    for (let i=0;i<recorded.length;i++){
+      let x = 40 + (canvas.width-60)*Math.min(1,recorded[i].v/40);
+      let y = 120 - (100*recorded[i].pHproxy);
+      if (i==0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+      // dot
+      ctx.fillStyle="#2a78d6"; ctx.beginPath(); ctx.arc(x,y,3,0,2*Math.PI); ctx.fill();
+    }
+    ctx.stroke();
+  }
+
+  function calculateResult(effVe){
+    // compute n(EDTA) = C*V
+    let n = C_EDTA * (effVe/1000); // mol
+    let C_Ni = n / (V_sample/1000); // mol/L
+    let s = '<div>Объём титранта в точке эквивалентности (эффективный): <b>' + effVe.toFixed(2) + ' мл</b></div>';
+    s += '<div>Количество молей EDTA: <b>' + n.toExponential(5) + ' моль</b></div>';
+    s += '<div>Концентрация Ni²⁺: <b>' + C_Ni.toFixed(4) + ' М</b></div>';
+    document.getElementById('calcArea').innerHTML = s;
+  }
+
+  function resetAll(){
+    V_added = 0.00;
+    recorded = [];
+    error_wash = false; error_read = false;
+    document.getElementById('errWash').checked = false;
+    document.getElementById('errRead').checked = false;
+    document.getElementById('inputCEDTA').value = C_EDTA.toFixed(3);
+    document.getElementById('inputVsample').value = V_sample.toFixed(2);
+    document.getElementById('status').textContent = 'Ожидание титрования';
+    document.getElementById('calcArea').innerHTML = '';
+    updateDisplay();
+  }
+
+  function updateCEDTA(){
+    let val = parseFloat(document.getElementById('inputCEDTA').value);
+    if (!isNaN(val) && val>0) C_EDTA = val;
+    updateDisplay();
+  }
+  function updateVsample(){
+    let val = parseFloat(document.getElementById('inputVsample').value);
+    if (!isNaN(val) && val>0) V_sample = val;
+    updateDisplay();
+  }
+
+  function toggleErr(){
+    error_wash = document.getElementById('errWash').checked;
+    error_read = document.getElementById('errRead').checked;
+    updateDisplay();
+  }
+
+  function generateReport(){
+    // prepare text report
+    let effVe = idealVe + (error_wash ? 2.0 : 0) + (error_read ? 0.5 : 0);
+    let n = C_EDTA * (effVe/1000);
+    let C_Ni = n / (V_sample/1000);
+    let txt = "Отчёт по виртуальной лаб. работе: Определение Ni(II) методом ЭДТА\\n";
+    txt += "Дата: " + new Date().toLocaleString() + "\\n\\n";
+    txt += "Параметры:\\n";
+    txt += "Концентрация EDTA (моль/л): " + C_EDTA.toFixed(3) + "\\n";
+    txt += "Объем пробы Ni(мл): " + V_sample.toFixed(2) + "\\n";
+    txt += "Добавлено EDTA (мл): " + V_added.toFixed(2) + "\\n";
+    txt += "Эффективная Ve (мл): " + effVe.toFixed(2) + "\\n";
+    txt += "n(EDTA), моль: " + n.toExponential(5) + "\\n";
+    txt += "C(Ni), М: " + C_Ni.toFixed(4) + "\\n\\n";
+    txt += "Ошибки смоделированы: \\n";
+    txt += "Не промыл колбу: " + (error_wash ? "Да" : "Нет") + "\\n";
+    txt += "Смещение чтения: " + (error_read ? "Да" : "Нет") + "\\n\\n";
+    txt += "Замечания методические: этот файл — часть практической главы диссертации по цифровизации лабораторных работ.";
+    const blob = new Blob([txt], {type: 'text/plain;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'report_Ni_EDTA.txt'; document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function downloadHTML(){
+    // download current HTML content as file
+    const doctype = '<!doctype html>\\n';
+    const htmlContent = doctype + document.documentElement.outerHTML;
+    const blob = new Blob([htmlContent], {type: 'text/html;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'virtual_lab_Ni_EDTA.html'; document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  // initialize
+  document.getElementById('inputCEDTA').value = C_EDTA.toFixed(3);
+  document.getElementById('inputVsample').value = V_sample.toFixed(2);
+  updateDisplay();
+</script>
+</body>
+</html>
